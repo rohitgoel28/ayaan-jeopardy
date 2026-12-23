@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Ayaan's Jeopardy</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ayaan's Jeopardy">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#D4A64A">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' rx='40' fill='%230A1E6B'/%3E%3Crect x='10' y='10' width='160' height='160' rx='32' fill='none' stroke='%23D4A64A' stroke-width='8'/%3E%3Ctext x='90' y='128' font-size='96' text-anchor='middle'%3E%F0%9F%8E%A4%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:#ECEAF5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  body{padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);max-width:720px;margin:0 auto;min-height:100vh;}
+  .jp{padding:12px 0;}
+  .jp-stage{border-radius:16px;padding:18px;position:relative;background:#FBFAFF;box-shadow:inset 0 0 0 4px #D4A64A;}
+  .jp-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+  .jp-heads{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px;}
+  .jp-head{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;line-height:1.1;text-align:center;}
+  .jp-board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .jp-cell{min-height:56px;border:none;border-radius:10px;cursor:pointer;transition:transform .1s,filter .1s;}
+  .jp-cell:active:not(:disabled){transform:scale(.95);}
+  .jp-overlay{position:absolute;inset:0;background:rgba(20,16,40,.55);border-radius:13px;display:flex;align-items:center;justify-content:center;padding:18px;z-index:10;}
+  .jp-modal{background:#ffffff;border-radius:16px;border:3px solid;padding:22px 20px 16px;max-width:460px;width:100%;text-align:center;position:relative;animation:zoomin .22s ease;}
+  @keyframes zoomin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .jp-ans{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px;}
+  .jp-ab{border:none;border-radius:10px;padding:14px 8px;cursor:pointer;transition:transform .1s,filter .1s;line-height:1.25;}
+  .jp-ab:active:not(:disabled){transform:scale(.97);}
+  .jp-input{width:100%;padding:10px 12px;border-radius:8px;border:2px solid #D8D3EC;font-size:16px;font-family:inherit;background:#ffffff;color:#262233;}
+  .confetti{position:absolute;width:9px;height:14px;top:-20px;z-index:20;animation:fall 1.5s linear forwards;}
+  @keyframes fall{to{transform:translateY(560px) rotate(540deg);opacity:0}}
+  @keyframes pulse{from{opacity:1}to{opacity:.45}}
+</style>
+</head>
+<body>
+<div class="jp">
+  <div class="jp-stage" id="stage">
+    <div style="text-align:center;font-size:13px;font-weight:600;letter-spacing:2px;color:#C79A2E;text-transform:uppercase;margin-bottom:2px;">Ayaan's</div>
+    <div style="text-align:center;font-size:32px;font-weight:700;letter-spacing:1px;margin-bottom:2px;">
+      <span style="color:#E24B4A">J</span><span style="color:#EF9F27">e</span><span style="color:#639922">o</span><span style="color:#1D9E75">p</span><span style="color:#7F77DD">a</span><span style="color:#D4537E">r</span><span style="color:#378ADD">d</span><span style="color:#BA7517">y</span>
+      <span style="color:#6B6680;font-size:17px;font-weight:600;margin-left:5px;">for Kids!</span>
+    </div>
+    <div style="text-align:center;margin-bottom:14px;"><span style="display:inline-block;background:#FFF2D0;color:#8A6B12;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;">🎤 Hosted by Ayaan</span></div>
+
+    <div id="setup-screen">
+      <div style="margin-bottom:16px;">
+        <div style="text-align:center;color:#2A2440;font-size:17px;font-weight:600;margin-bottom:9px;">Keep score?</div>
+        <div class="jp-row">
+          <button id="score-yes" onclick="setScoring(true)" style="border:none;border-radius:12px;padding:12px 22px;font-weight:600;font-size:16px;cursor:pointer;">🏆 Yes, keep score</button>
+          <button id="score-no" onclick="setScoring(false)" style="border:none;border-radius:12px;padding:12px 22px;font-weight:600;font-size:16px;cursor:pointer;">😄 Just for fun</button>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="text-align:center;color:#2A2440;font-size:17px;font-weight:600;margin-bottom:9px;">How many teams?</div>
+        <div class="jp-row">
+          <button id="count-btn-2" onclick="chooseTeamCount(2)" style="border:none;border-radius:12px;padding:12px 22px;font-weight:600;font-size:16px;cursor:pointer;">👫 2 Teams</button>
+          <button id="count-btn-3" onclick="chooseTeamCount(3)" style="border:none;border-radius:12px;padding:12px 22px;font-weight:600;font-size:16px;cursor:pointer;">👨‍👩‍👧 3 Teams</button>
+        </div>
+        <div id="team-name-inputs" style="margin-top:10px;max-width:340px;margin-left:auto;margin-right:auto;"></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="text-align:center;color:#2A2440;font-size:17px;font-weight:600;margin-bottom:9px;">Pick 5 categories</div>
+        <div id="cat-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
+        <div id="pick-counter" style="text-align:center;color:#6B5DD3;font-size:15px;font-weight:600;margin-top:10px;">0 / 5 chosen</div>
+      </div>
+      <button id="start-game-btn" disabled onclick="startGame()" style="display:block;margin:6px auto 0;border:none;border-radius:12px;padding:14px 42px;font-weight:700;font-size:19px;cursor:pointer;background:#1D9E75;color:#ffffff;opacity:.4;">Start Game! 🎉</button>
+    </div>
+
+    <div id="game-screen" style="display:none;">
+      <div class="jp-row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div class="jp-row" id="level-bar" style="flex:1;gap:7px;"></div>
+        <div class="jp-row" style="gap:6px;">
+          <button onclick="endEvent()" style="border:none;border-radius:12px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;background:#E6B53C;color:#3A2C08;">🏁 Finish</button>
+          <button onclick="restartGame()" style="border:none;border-radius:12px;padding:8px 13px;font-weight:600;font-size:13px;cursor:pointer;background:#ECEAF5;color:#2A2440;">🔁 Restart</button>
+          <button onclick="newGame()" style="border:none;border-radius:12px;padding:8px 13px;font-weight:600;font-size:13px;cursor:pointer;background:#ECEAF5;color:#2A2440;">🆕 New</button>
+        </div>
+      </div>
+      <div id="level-badge" style="text-align:center;color:#6B6680;font-size:14px;margin-bottom:10px;min-height:18px;"></div>
+      <div id="turn-banner" style="text-align:center;font-size:18px;font-weight:700;padding:11px;border-radius:10px;margin-bottom:10px;color:#ffffff;"></div>
+      <div id="team-scoreboard" style="display:flex;gap:8px;margin-bottom:8px;"></div>
+      <div id="progress" style="text-align:center;color:#6B6680;font-size:14px;margin-bottom:10px;">0 / 25 answered</div>
+      <div id="main-container" style="position:relative;min-height:260px;"></div>
+    </div>
+  </div>
+</div>
+<script>
+const allCats=[
+  {name:"Peppa Pig",emoji:"🐷",color:"#D4537E"},
+  {name:"Country Capitals",emoji:"🏙️",color:"#1D9E75"},
+  {name:"Mathematics",emoji:"➗",color:"#BA7517"},
+  {name:"USA",emoji:"🗽",color:"#185FA5"},
+  {name:"India",emoji:"🌏",color:"#E0742A"},
+  {name:"FIFA",emoji:"⚽",color:"#2C8C5A"},
+  {name:"Science",emoji:"🔬",color:"#7F77DD"},
+  {name:"General Knowledge",emoji:"💡",color:"#C9417F"},
+  {name:"Flags",emoji:"🚩",color:"#C0392B"},
+  {name:"Universe",emoji:"🪐",color:"#5B53B5"},
+];
+const ansColors=["#C7417B","#185FA5","#8A6D1E","#534AB7"];
+const levelTimes={basic:45,mix:60,advanced:75};
+const levelInfo={
+  basic:"🌱 Basic — easier questions · 45 seconds each",
+  mix:"⚡ Mix — questions get harder as points rise · 60 seconds",
+  advanced:"🔥 Advanced — toughest questions · 75 seconds each"
+};
+const levelNames={basic:"Basic",mix:"Mix",advanced:"Advanced"};
+const levelDefs=[["basic","⭐ Basic","#1D9E75"],["mix","⚡ Mix","#BA7517"],["advanced","🔥 Advanced","#D4537E"]];
+const rowTier={basic:["E","E","E","E","E"],mix:["E","E","M","H","H"],advanced:["H","H","H","H","H"]};
+const teamColors=["#D4537E","#185FA5","#1D9E75"];
+const teamEmojis=["🦊","🐼","🦁"];
+
+function hexToRgb(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function rgbToHex(r,g,b){return'#'+[r,g,b].map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');}
+function mixc(hex,target,amt){const a=hexToRgb(hex),b=hexToRgb(target);return rgbToHex(a[0]+(b[0]-a[0])*amt,a[1]+(b[1]-a[1])*amt,a[2]+(b[2]-a[2])*amt);}
+function shadeRamp(base){return[mixc(base,'#ffffff',0.34),mixc(base,'#ffffff',0.17),base,mixc(base,'#000000',0.20),mixc(base,'#000000',0.40)];}
+
+const POOL={
+  E:{
+    "Peppa Pig":[
+      {q:"What are the names of Peppa's grandparents on Daddy's side?",opts:["Nana & Papa","Grandpa Pig & Granny Pig","Mr & Mrs Pig","Opa & Oma"],ans:1},
+      {q:"What is Daddy Pig's job?",opts:["Doctor","Engineer","Chef","Pilot"],ans:1},
+      {q:"What is the name of Peppa's teacher?",opts:["Miss Rabbit","Madame Gazelle","Mrs Sheep","Miss Fox"],ans:1},
+      {q:"What animal is Pedro?",opts:["A pony","A dog","A cat","A zebra"],ans:0},
+      {q:"What animal is Emily?",opts:["A rabbit","An elephant","A sheep","A cat"],ans:1},
+      {q:"What is Peppa's family goldfish called?",opts:["Bubbles","Goldie","Finny","Splash"],ans:1},
+      {q:"What animal is Rebecca?",opts:["A rabbit","A cat","A zebra","A pony"],ans:0},
+      {q:"What does George love that goes 'grrr'?",opts:["His teddy","His dinosaur","His ball","His drum"],ans:1},
+      {q:"What animal is Danny?",opts:["A dog","A pony","A cat","A sheep"],ans:0},
+      {q:"Which season does Peppa build a snowman in?",opts:["Summer","Spring","Winter","Autumn"],ans:2},
+    ],
+    "Country Capitals":[
+      {q:"What is the capital of Germany?",opts:["Munich","Berlin","Hamburg","Cologne"],ans:1},
+      {q:"What is the capital of Canada?",opts:["Toronto","Ottawa","Vancouver","Montreal"],ans:1},
+      {q:"What is the capital of Brazil?",opts:["Rio de Janeiro","São Paulo","Brasília","Salvador"],ans:2},
+      {q:"What is the capital of India?",opts:["Mumbai","New Delhi","Bangalore","Chennai"],ans:1},
+      {q:"What is the capital of Greece?",opts:["Athens","Sparta","Crete","Thebes"],ans:0},
+      {q:"What is the capital of Portugal?",opts:["Porto","Lisbon","Faro","Braga"],ans:1},
+      {q:"What is the capital of Mexico?",opts:["Cancún","Mexico City","Tijuana","Puebla"],ans:1},
+      {q:"What is the capital of Thailand?",opts:["Phuket","Bangkok","Chiang Mai","Pattaya"],ans:1},
+      {q:"What is the capital of South Korea?",opts:["Busan","Seoul","Incheon","Daegu"],ans:1},
+      {q:"What is the capital of Turkey?",opts:["Istanbul","Ankara","Izmir","Bursa"],ans:1},
+    ],
+    "Mathematics":[
+      {q:"What is 7 + 8?",opts:["14","15","16","17"],ans:1},
+      {q:"What is 6 × 2?",opts:["10","12","14","8"],ans:1},
+      {q:"What is 20 - 5?",opts:["13","14","15","16"],ans:2},
+      {q:"What is half of 10?",opts:["2","5","10","20"],ans:1},
+      {q:"What is 9 + 9?",opts:["16","17","18","19"],ans:2},
+      {q:"What is 3 × 3?",opts:["6","9","12","3"],ans:1},
+      {q:"What is 15 + 5?",opts:["18","19","20","21"],ans:2},
+      {q:"How many minutes are in an hour?",opts:["30","45","60","100"],ans:2},
+      {q:"What is 12 - 7?",opts:["4","5","6","7"],ans:1},
+      {q:"What is 10 × 2?",opts:["12","18","20","22"],ans:2},
+    ],
+    "USA":[
+      {q:"How many states are in the USA?",opts:["40","48","50","52"],ans:2},
+      {q:"Who was the first President of the USA?",opts:["Abraham Lincoln","George Washington","John Adams","Thomas Jefferson"],ans:1},
+      {q:"Which city is home to Hollywood?",opts:["New York","Los Angeles","Chicago","Houston"],ans:1},
+      {q:"In which US state is the Grand Canyon?",opts:["Texas","Arizona","Nevada","Utah"],ans:1},
+      {q:"What is the White House?",opts:["A museum","Where the President lives","A school","A bank"],ans:1},
+      {q:"Which country gave the Statue of Liberty to the USA?",opts:["England","France","Spain","Italy"],ans:1},
+      {q:"Which US city is nicknamed the 'Big Apple'?",opts:["Boston","New York","Miami","Seattle"],ans:1},
+      {q:"How many stars are on the US flag?",opts:["13","48","50","52"],ans:2},
+      {q:"Mount Rushmore shows the faces of famous what?",opts:["Singers","Presidents","Athletes","Actors"],ans:1},
+      {q:"Which US state is famous for Disney World?",opts:["California","Florida","Texas","Ohio"],ans:1},
+    ],
+    "India":[
+      {q:"In which city is the Taj Mahal?",opts:["Delhi","Agra","Jaipur","Mumbai"],ans:1},
+      {q:"What is the holy river of India?",opts:["Nile","Ganga","Amazon","Thames"],ans:1},
+      {q:"What is the national flower of India?",opts:["Rose","Lotus","Sunflower","Tulip"],ans:1},
+      {q:"Who is called the 'Father of the Nation' in India?",opts:["Nehru","Mahatma Gandhi","Tagore","Bose"],ans:1},
+      {q:"Which festival is known as the festival of colours?",opts:["Diwali","Holi","Eid","Onam"],ans:1},
+      {q:"What is the wheel in the middle of India's flag called?",opts:["Sun wheel","Ashoka Chakra","Dharma ring","Star wheel"],ans:1},
+      {q:"Which mountain range is on India's northern border?",opts:["Alps","Andes","Himalayas","Rockies"],ans:2},
+      {q:"What is the currency symbol ₹ for?",opts:["Dollar","Rupee","Euro","Pound"],ans:1},
+      {q:"Which big ocean is to the south of India?",opts:["Atlantic","Arctic","Indian Ocean","Pacific"],ans:2},
+      {q:"Which classical dance is from India?",opts:["Ballet","Bharatanatyam","Salsa","Tango"],ans:1},
+    ],
+    "FIFA":[
+      {q:"How often is the FIFA World Cup held?",opts:["Every year","Every 2 years","Every 4 years","Every 10 years"],ans:2},
+      {q:"Which country won the 2022 World Cup?",opts:["France","Brazil","Argentina","Germany"],ans:2},
+      {q:"Lionel Messi plays for which country?",opts:["Brazil","Spain","Argentina","Portugal"],ans:2},
+      {q:"Cristiano Ronaldo is from which country?",opts:["Brazil","Portugal","Spain","Italy"],ans:1},
+      {q:"What colour card is a warning to a player?",opts:["Red","Yellow","Green","Blue"],ans:1},
+      {q:"How many minutes long is each half of a match?",opts:["30","40","45","60"],ans:2},
+      {q:"Which country has won the most World Cups?",opts:["Germany","Brazil","Italy","Argentina"],ans:1},
+      {q:"What is it called when one player scores 3 goals in a game?",opts:["Triple","Hat-trick","Treble","Trio"],ans:1},
+      {q:"In which country was the 2022 World Cup held?",opts:["Russia","Qatar","Brazil","USA"],ans:1},
+      {q:"What do we call a goal scored into your own net by mistake?",opts:["Free goal","Own goal","Lucky goal","Side goal"],ans:1},
+    ],
+    "Science":[
+      {q:"Which planet is closest to the Sun?",opts:["Venus","Mercury","Earth","Mars"],ans:1},
+      {q:"What gas do plants take in from the air?",opts:["Oxygen","Carbon dioxide","Helium","Hydrogen"],ans:1},
+      {q:"What does H2O stand for?",opts:["Air","Water","Salt","Sugar"],ans:1},
+      {q:"Which is the fastest animal on land?",opts:["Lion","Cheetah","Horse","Tiger"],ans:1},
+      {q:"What force pulls things down to the ground?",opts:["Magnetism","Gravity","Wind","Friction"],ans:1},
+      {q:"What do we call animals that eat only plants?",opts:["Carnivores","Herbivores","Omnivores","Insects"],ans:1},
+      {q:"Which organ do we use to think?",opts:["Heart","Brain","Lungs","Stomach"],ans:1},
+      {q:"How many continents are there on Earth?",opts:["5","6","7","8"],ans:2},
+      {q:"About how many bones are in the human body?",opts:["106","206","306","406"],ans:1},
+      {q:"What makes day and night happen?",opts:["The Earth spinning","Wind","Clouds","The Moon"],ans:0},
+    ],
+    "General Knowledge":[
+      {q:"What is the biggest animal in the world?",opts:["Elephant","Blue whale","Giraffe","Shark"],ans:1},
+      {q:"What do we call a doctor for animals?",opts:["Nurse","Vet","Surgeon","Dentist"],ans:1},
+      {q:"How many sides does a stop sign have?",opts:["6","7","8","10"],ans:2},
+      {q:"What is the tallest animal?",opts:["Elephant","Giraffe","Horse","Camel"],ans:1},
+      {q:"How many legs does a spider have?",opts:["6","8","10","12"],ans:1},
+      {q:"What is the largest ocean on Earth?",opts:["Atlantic","Pacific","Indian","Arctic"],ans:1},
+      {q:"Which big bird cannot fly but runs very fast?",opts:["Eagle","Ostrich","Owl","Swan"],ans:1},
+      {q:"What do we call hot melted rock from a volcano?",opts:["Mud","Lava","Ice","Sand"],ans:1},
+      {q:"How many continents are there?",opts:["5","6","7","8"],ans:2},
+      {q:"What is frozen rain that falls as little balls of ice?",opts:["Snow","Hail","Dew","Fog"],ans:1},
+    ],
+    "Flags":[
+      {q:"Which flag is red with a white crescent moon and star?",opts:["Turkey","Greece","Italy","Spain"],ans:0},
+      {q:"Which flag has black, red and gold stripes?",opts:["Belgium","Germany","Spain","Russia"],ans:1},
+      {q:"Which UK country's flag has a red dragon?",opts:["Scotland","Wales","England","Ireland"],ans:1},
+      {q:"Which flag is blue with a yellow cross (a Nordic country)?",opts:["Norway","Sweden","Finland","Denmark"],ans:1},
+      {q:"Which flag has blue and white stripes with a cross in the corner?",opts:["Italy","Greece","France","Spain"],ans:1},
+      {q:"Which flag is white on top and red on the bottom (a European country)?",opts:["Poland","Austria","Japan","Canada"],ans:0},
+      {q:"Which country's flag has the most stars?",opts:["China","USA","Brazil","Australia"],ans:1},
+      {q:"Which flag is red with one yellow star (an Asian country)?",opts:["China","Vietnam","Korea","Japan"],ans:1},
+      {q:"The maple leaf flag belongs to which country?",opts:["USA","Canada","Mexico","Chile"],ans:1},
+      {q:"Which flag has a green cedar tree in the middle?",opts:["Lebanon","Italy","Brazil","India"],ans:0},
+    ],
+    "Universe":[
+      {q:"How many planets are in our solar system?",opts:["7","8","9","10"],ans:1},
+      {q:"Which is the largest planet?",opts:["Earth","Jupiter","Mars","Saturn"],ans:1},
+      {q:"Which planet has large rings around it?",opts:["Mars","Saturn","Venus","Mercury"],ans:1},
+      {q:"Which planet is closest to the Sun?",opts:["Earth","Venus","Mercury","Mars"],ans:2},
+      {q:"What galaxy do we live in?",opts:["Andromeda","Milky Way","Whirlpool","Sombrero"],ans:1},
+      {q:"What is a 'shooting star' really?",opts:["A meteor","A planet","A comet's tail","A satellite"],ans:0},
+      {q:"Which planet is closest in size to Earth?",opts:["Venus","Jupiter","Mars","Mercury"],ans:0},
+      {q:"How long does Earth take to go around the Sun?",opts:["1 day","1 month","1 year","10 years"],ans:2},
+      {q:"What do astronauts wear to stay safe in space?",opts:["A raincoat","A spacesuit","A wetsuit","Armour"],ans:1},
+      {q:"Who was the first person to walk on the Moon?",opts:["Buzz Aldrin","Neil Armstrong","Yuri Gagarin","Michael Collins"],ans:1},
+    ],
+  },
+  M:{
+    "Peppa Pig":[
+      {q:"What is the name of Peppa's grandmother (Daddy Pig's mum)?",opts:["Nanny Pig","Granny Pig","Mimi Pig","Oma Pig"],ans:1},
+      {q:"What does Mummy Pig do for work in the show?",opts:["Firefighter","Works on her computer at home","Pilot","Doctor"],ans:1},
+      {q:"What animal is Candy?",opts:["A cat","A dog","A rabbit","A pony"],ans:0},
+      {q:"What animal is Zoe?",opts:["A zebra","A sheep","A cat","A dog"],ans:0},
+      {q:"Peppa's friend Delphine Donkey is from which country?",opts:["Spain","Italy","France","Germany"],ans:2},
+      {q:"How many are in Peppa's close family?",opts:["3","4","5","6"],ans:1},
+      {q:"What is the name of Peppa's older cousin?",opts:["Chloé Pig","Sara Pig","Lucy Pig","Anna Pig"],ans:0},
+      {q:"Which busy character does many different jobs in town?",opts:["Miss Rabbit","Mr Bull","Mr Fox","Dr Brown Bear"],ans:0},
+      {q:"What is the name of the doctor in Peppa Pig?",opts:["Dr Hamster","Dr Brown Bear","Dr Elephant","Dr Pony"],ans:1},
+      {q:"What does Peppa's family live at the top of?",opts:["A hill","A tower","A tree","A mountain"],ans:0},
+    ],
+    "Country Capitals":[
+      {q:"What is the capital of Argentina?",opts:["Lima","Buenos Aires","Santiago","Bogotá"],ans:1},
+      {q:"What is the capital of New Zealand?",opts:["Auckland","Wellington","Christchurch","Hamilton"],ans:1},
+      {q:"What is the capital of Saudi Arabia?",opts:["Dubai","Riyadh","Doha","Jeddah"],ans:1},
+      {q:"What is the capital of Indonesia?",opts:["Bali","Jakarta","Surabaya","Bandung"],ans:1},
+      {q:"What is the capital of Norway?",opts:["Bergen","Oslo","Trondheim","Stavanger"],ans:1},
+      {q:"What is the capital of Kenya?",opts:["Mombasa","Nairobi","Kisumu","Nakuru"],ans:1},
+      {q:"What is the capital of Switzerland?",opts:["Zurich","Geneva","Bern","Basel"],ans:2},
+      {q:"What is the capital of Sweden?",opts:["Oslo","Stockholm","Helsinki","Copenhagen"],ans:1},
+      {q:"What is the capital of Vietnam?",opts:["Hanoi","Ho Chi Minh City","Da Nang","Hue"],ans:0},
+      {q:"What is the capital of the Netherlands?",opts:["Rotterdam","Amsterdam","The Hague","Utrecht"],ans:1},
+    ],
+    "Mathematics":[
+      {q:"What is 12 × 12?",opts:["124","132","144","154"],ans:2},
+      {q:"What is 7 × 8?",opts:["54","56","58","64"],ans:1},
+      {q:"What is the square root of 81?",opts:["7","8","9","10"],ans:2},
+      {q:"What is 100 - 45?",opts:["45","55","65","75"],ans:1},
+      {q:"What is 6 × 7?",opts:["36","42","48","54"],ans:1},
+      {q:"What is half of 50?",opts:["20","25","30","35"],ans:1},
+      {q:"What is 9 × 9?",opts:["72","81","90","99"],ans:1},
+      {q:"What is one quarter (1/4) of 100?",opts:["20","25","40","50"],ans:1},
+      {q:"How many sides does a hexagon have?",opts:["5","6","7","8"],ans:1},
+      {q:"What is 8 × 8?",opts:["56","60","64","72"],ans:2},
+    ],
+    "USA":[
+      {q:"How many stripes are on the US flag?",opts:["11","12","13","15"],ans:2},
+      {q:"Which is the largest US state by area?",opts:["Texas","California","Alaska","Montana"],ans:2},
+      {q:"What is the tallest mountain in the USA?",opts:["Mount Whitney","Denali","Mount Rainier","Pikes Peak"],ans:1},
+      {q:"In which year did the USA become independent?",opts:["1492","1776","1812","1900"],ans:1},
+      {q:"What is the national bird of the USA?",opts:["Turkey","Bald eagle","Robin","Owl"],ans:1},
+      {q:"Which ocean is on the east coast of the USA?",opts:["Pacific","Atlantic","Indian","Arctic"],ans:1},
+      {q:"Which state is nicknamed the 'Sunshine State'?",opts:["California","Florida","Arizona","Texas"],ans:1},
+      {q:"In which city is the famous Liberty Bell?",opts:["Boston","Philadelphia","New York","Washington"],ans:1},
+      {q:"Who mainly wrote the Declaration of Independence?",opts:["George Washington","Thomas Jefferson","Ben Franklin","John Adams"],ans:1},
+      {q:"Which river is the most famous long river in the USA?",opts:["Mississippi","Thames","Nile","Amazon"],ans:0},
+    ],
+    "India":[
+      {q:"How many states does India have?",opts:["25","28","30","32"],ans:1},
+      {q:"Who was the first Prime Minister of India?",opts:["Mahatma Gandhi","Jawaharlal Nehru","Sardar Patel","B.R. Ambedkar"],ans:1},
+      {q:"Which Indian city is called the 'Pink City'?",opts:["Jaipur","Udaipur","Jodhpur","Delhi"],ans:0},
+      {q:"What is India's space agency called?",opts:["NASA","ISRO","ESA","JAXA"],ans:1},
+      {q:"Who wrote India's national anthem?",opts:["Rabindranath Tagore","Bankim Chandra","Premchand","Kalidas"],ans:0},
+      {q:"In which year did India become independent?",opts:["1942","1945","1947","1950"],ans:2},
+      {q:"Who was India's first woman Prime Minister?",opts:["Sonia Gandhi","Indira Gandhi","Pratibha Patil","Sarojini Naidu"],ans:1},
+      {q:"The Konark Sun Temple is in which state?",opts:["Kerala","Odisha","Gujarat","Punjab"],ans:1},
+      {q:"Which is the longest river in India?",opts:["Yamuna","Ganga","Godavari","Narmada"],ans:1},
+      {q:"Which mountain range runs along India's western coast?",opts:["Himalayas","Western Ghats","Aravallis","Vindhyas"],ans:1},
+    ],
+    "FIFA":[
+      {q:"How many World Cups has Brazil won?",opts:["3","4","5","6"],ans:2},
+      {q:"Which 3 countries host the 2026 World Cup together?",opts:["USA, Canada, Mexico","Spain, France, Italy","Brazil, Argentina, Chile","England, Wales, Ireland"],ans:0},
+      {q:"Which country won the 2018 World Cup?",opts:["Croatia","France","Germany","Brazil"],ans:1},
+      {q:"In which year was the very first World Cup held?",opts:["1900","1930","1950","1966"],ans:1},
+      {q:"Which country won the very first World Cup?",opts:["Brazil","Italy","Uruguay","Argentina"],ans:2},
+      {q:"Pelé, a football legend, is from which country?",opts:["Argentina","Brazil","Portugal","Spain"],ans:1},
+      {q:"Which club did Messi play for during many of his early years?",opts:["Real Madrid","Barcelona","Manchester City","PSG"],ans:1},
+      {q:"How many substitutes are commonly allowed per team now?",opts:["3","4","5","7"],ans:2},
+      {q:"Which country won the Euro 2024 tournament?",opts:["England","Spain","France","Germany"],ans:1},
+      {q:"About how many players are in a typical World Cup squad?",opts:["11","16","23","40"],ans:2},
+    ],
+    "Science":[
+      {q:"Which is the largest planet in our solar system?",opts:["Earth","Saturn","Jupiter","Neptune"],ans:2},
+      {q:"What is the 'powerhouse' of the cell?",opts:["Nucleus","Mitochondria","Membrane","Cytoplasm"],ans:1},
+      {q:"What gas do humans breathe OUT?",opts:["Oxygen","Carbon dioxide","Nitrogen","Helium"],ans:1},
+      {q:"What is the hardest natural material on Earth?",opts:["Gold","Iron","Diamond","Quartz"],ans:2},
+      {q:"What is the chemical symbol for gold?",opts:["Go","Gd","Au","Ag"],ans:2},
+      {q:"What do we call animals that eat meat?",opts:["Herbivores","Carnivores","Omnivores","Insects"],ans:1},
+      {q:"What is the center of an atom called?",opts:["Nucleus","Electron","Shell","Proton ring"],ans:0},
+      {q:"Which planet is known as the Red Planet?",opts:["Venus","Mars","Mercury","Jupiter"],ans:1},
+      {q:"Which famous scientist explained gravity (apple story)?",opts:["Einstein","Isaac Newton","Galileo","Edison"],ans:1},
+      {q:"How long does Earth take to spin once (one day)?",opts:["12 hours","24 hours","36 hours","48 hours"],ans:1},
+    ],
+    "General Knowledge":[
+      {q:"Which is the smallest planet in our solar system?",opts:["Mars","Mercury","Venus","Pluto"],ans:1},
+      {q:"How many strings does a standard guitar have?",opts:["4","5","6","7"],ans:2},
+      {q:"What is the tallest mountain on Earth?",opts:["K2","Mount Everest","Kilimanjaro","Denali"],ans:1},
+      {q:"How many players from one team are on a basketball court?",opts:["5","6","7","11"],ans:0},
+      {q:"What is the largest hot desert in the world?",opts:["Gobi","Sahara","Kalahari","Mojave"],ans:1},
+      {q:"Who painted the Mona Lisa?",opts:["Picasso","Leonardo da Vinci","Van Gogh","Michelangelo"],ans:1},
+      {q:"What is the currency of Japan?",opts:["Won","Yen","Yuan","Ringgit"],ans:1},
+      {q:"How many hearts does an octopus have?",opts:["1","2","3","4"],ans:2},
+      {q:"Which is the longest river often listed in the world?",opts:["Amazon","Nile","Yangtze","Ganga"],ans:1},
+      {q:"Which language has the most native speakers?",opts:["English","Mandarin Chinese","Spanish","Hindi"],ans:1},
+    ],
+    "Flags":[
+      {q:"Which country's flag has a blue Star of David?",opts:["Greece","Israel","Turkey","Egypt"],ans:1},
+      {q:"Which country's flag shows an eagle eating a snake?",opts:["Brazil","Mexico","Spain","Peru"],ans:1},
+      {q:"Which Asian flag has a red and blue yin-yang style circle?",opts:["Japan","South Korea","China","Vietnam"],ans:1},
+      {q:"Which Nordic flag is red with a white cross?",opts:["Sweden","Denmark","Norway","Finland"],ans:1},
+      {q:"Which African country's flag has a single black star?",opts:["Nigeria","Ghana","Kenya","Egypt"],ans:1},
+      {q:"What colour is the maple leaf on Canada's flag?",opts:["Green","Red","Orange","Brown"],ans:1},
+      {q:"Which country's flag has a cedar tree?",opts:["Lebanon","Italy","Spain","Greece"],ans:0},
+      {q:"Which country's flag has exactly 50 stars?",opts:["Brazil","USA","China","Australia"],ans:1},
+      {q:"Which Asian country's flag is red with five yellow stars?",opts:["Vietnam","China","Korea","Japan"],ans:1},
+      {q:"The red dragon flag belongs to which UK country?",opts:["Scotland","Wales","England","Ireland"],ans:1},
+    ],
+    "Universe":[
+      {q:"Who was the first person to walk on the Moon?",opts:["Buzz Aldrin","Neil Armstrong","Yuri Gagarin","John Glenn"],ans:1},
+      {q:"Which is the hottest planet in our solar system?",opts:["Mercury","Venus","Mars","Jupiter"],ans:1},
+      {q:"What do we call a group of stars that make a pattern?",opts:["A galaxy","A constellation","A nebula","A comet"],ans:1},
+      {q:"The Sun is mostly made of which gas?",opts:["Oxygen","Hydrogen","Carbon","Nitrogen"],ans:1},
+      {q:"How many moons does Mars have?",opts:["0","1","2","4"],ans:2},
+      {q:"Which planet spins on its side?",opts:["Saturn","Uranus","Neptune","Venus"],ans:1},
+      {q:"What does a 'light-year' measure?",opts:["Time","Distance","Brightness","Heat"],ans:1},
+      {q:"What is the name of the famous space telescope launched in 1990?",opts:["Kepler","Hubble","Webb","Galileo"],ans:1},
+      {q:"What force keeps the planets orbiting the Sun?",opts:["Magnetism","Gravity","Wind","Light"],ans:1},
+      {q:"What is the name of our galaxy?",opts:["Andromeda","Milky Way","Orion","Pegasus"],ans:1},
+    ],
+  },
+  H:{
+    "Peppa Pig":[
+      {q:"What is the name of Grandpa and Granny Pig's pet parrot?",opts:["Polly Parrot","Percy Parrot","Peter Parrot","Pip Parrot"],ans:0},
+      {q:"Miss Rabbit and Mummy Rabbit are what to each other?",opts:["Cousins","Sisters","Friends","Neighbours"],ans:1},
+      {q:"What job does Pedro Pony's father, Mr Pony, do?",opts:["Optician","Baker","Farmer","Pilot"],ans:0},
+      {q:"Grampy Rabbit runs a park full of what?",opts:["Dinosaurs","Lions","Robots","Cars"],ans:0},
+      {q:"What kind of animal is Dr Hamster, the vet?",opts:["A hamster","A rabbit","A cat","A mouse"],ans:0},
+      {q:"Who is Chloé Pig's baby brother?",opts:["Alexander Pig","George Pig","Richard Pig","Edmond Pig"],ans:0},
+      {q:"What does Mr Bull always seem to be doing on the roads?",opts:["Digging them up","Painting them","Cleaning them","Racing on them"],ans:0},
+      {q:"What is the name of Rebecca Rabbit's little brother?",opts:["Richard Rabbit","Robbie Rabbit","Ronnie Rabbit","Rex Rabbit"],ans:0},
+      {q:"Edmond Elephant is often called a clever what?",opts:["Clever clogs","Silly billy","Sleepy head","Busy bee"],ans:0},
+      {q:"What instrument does Grampy Rabbit love to play loudly?",opts:["Bagpipes","Violin","Harp","Flute"],ans:0},
+    ],
+    "Country Capitals":[
+      {q:"What is the capital of Kazakhstan?",opts:["Almaty","Astana","Karaganda","Shymkent"],ans:1},
+      {q:"What is the capital of Mongolia?",opts:["Ulaanbaatar","Erdenet","Darkhan","Hovd"],ans:0},
+      {q:"What is the capital of Nepal?",opts:["Pokhara","Kathmandu","Patan","Lalitpur"],ans:1},
+      {q:"What is the capital of Morocco?",opts:["Casablanca","Marrakech","Rabat","Fez"],ans:2},
+      {q:"What is the capital of Nigeria?",opts:["Lagos","Abuja","Kano","Ibadan"],ans:1},
+      {q:"What is the capital of Croatia?",opts:["Split","Zagreb","Dubrovnik","Rijeka"],ans:1},
+      {q:"What is the capital of Iceland?",opts:["Reykjavik","Akureyri","Kopavogur","Selfoss"],ans:0},
+      {q:"What is the capital of Colombia?",opts:["Medellín","Cali","Bogotá","Cartagena"],ans:2},
+      {q:"What is the capital of Bhutan?",opts:["Paro","Thimphu","Punakha","Phuentsholing"],ans:1},
+      {q:"What is the capital of Ukraine?",opts:["Kharkiv","Odesa","Kyiv","Lviv"],ans:2},
+    ],
+    "Mathematics":[
+      {q:"What is 15 × 15?",opts:["205","215","225","235"],ans:2},
+      {q:"What is 13 × 12?",opts:["144","156","166","168"],ans:1},
+      {q:"What is the square root of 144?",opts:["11","12","13","14"],ans:1},
+      {q:"What is 1000 - 375?",opts:["525","615","625","675"],ans:2},
+      {q:"What is three quarters (3/4) of 100?",opts:["50","65","75","80"],ans:2},
+      {q:"What is 11 × 11?",opts:["111","121","131","144"],ans:1},
+      {q:"What is 3 × 3 × 3?",opts:["9","18","27","81"],ans:2},
+      {q:"What is 20% of 150?",opts:["20","30","40","50"],ans:1},
+      {q:"How many degrees are in a full circle?",opts:["90","180","270","360"],ans:3},
+      {q:"What is 7 × 9?",opts:["54","63","72","81"],ans:1},
+    ],
+    "USA":[
+      {q:"Which US founding father is on the $100 bill?",opts:["Washington","Lincoln","Benjamin Franklin","Jefferson"],ans:2},
+      {q:"Which was the last state to join the USA (1959)?",opts:["Alaska","Hawaii","Arizona","New Mexico"],ans:1},
+      {q:"What is the longest river in the USA?",opts:["Mississippi","Missouri","Colorado","Rio Grande"],ans:1},
+      {q:"How many amendments are in the Bill of Rights?",opts:["5","10","13","27"],ans:1},
+      {q:"Who joins Washington, Jefferson and Lincoln on Mount Rushmore?",opts:["Theodore Roosevelt","John F. Kennedy","Ulysses Grant","James Madison"],ans:0},
+      {q:"What is the capital of the state of California?",opts:["Los Angeles","San Francisco","Sacramento","San Diego"],ans:2},
+      {q:"Which president signed the Emancipation Proclamation?",opts:["Washington","Lincoln","Jefferson","Grant"],ans:1},
+      {q:"What is the smallest US state by area?",opts:["Delaware","Rhode Island","Connecticut","Hawaii"],ans:1},
+      {q:"In which year did the American Civil War begin?",opts:["1776","1812","1861","1918"],ans:2},
+      {q:"How many presidents' faces are on Mount Rushmore?",opts:["3","4","5","6"],ans:1},
+    ],
+    "India":[
+      {q:"Who was the first President of India?",opts:["Dr Rajendra Prasad","Jawaharlal Nehru","Sardar Patel","Dr Radhakrishnan"],ans:0},
+      {q:"How many languages are in the Eighth Schedule of India's Constitution?",opts:["18","22","28","15"],ans:1},
+      {q:"Which Mughal emperor built the Taj Mahal?",opts:["Akbar","Shah Jahan","Babur","Aurangzeb"],ans:1},
+      {q:"Who is known as the 'Missile Man of India'?",opts:["A.P.J. Abdul Kalam","Homi Bhabha","C.V. Raman","Vikram Sarabhai"],ans:0},
+      {q:"Which is the largest Indian state by area?",opts:["Madhya Pradesh","Rajasthan","Maharashtra","Uttar Pradesh"],ans:1},
+      {q:"What is the national aquatic animal of India?",opts:["Blue whale","Ganges river dolphin","Sea turtle","Gharial"],ans:1},
+      {q:"In which year did India's Constitution come into effect?",opts:["1947","1948","1950","1952"],ans:2},
+      {q:"What is the capital of the Indian state of Kerala?",opts:["Kochi","Thiruvananthapuram","Kozhikode","Thrissur"],ans:1},
+      {q:"Which is the highest mountain peak located in India?",opts:["Mount Everest","Kangchenjunga","Nanda Devi","K2"],ans:1},
+      {q:"Which is the longest river flowing entirely within India?",opts:["Ganga","Godavari","Yamuna","Krishna"],ans:1},
+    ],
+    "FIFA":[
+      {q:"Who has won the most Ballon d'Or awards?",opts:["Cristiano Ronaldo","Lionel Messi","Pelé","Maradona"],ans:1},
+      {q:"Who is the all-time top scorer in World Cup history?",opts:["Ronaldo","Miroslav Klose","Pelé","Just Fontaine"],ans:1},
+      {q:"Which country won the 2014 World Cup?",opts:["Brazil","Germany","Argentina","Netherlands"],ans:1},
+      {q:"Which player scored the famous 'Hand of God' goal?",opts:["Pelé","Diego Maradona","Zico","Romário"],ans:1},
+      {q:"In which country was the 2010 World Cup held?",opts:["Brazil","Germany","South Africa","Japan"],ans:2},
+      {q:"Which club has won the most UEFA Champions League titles?",opts:["Barcelona","Real Madrid","Bayern Munich","AC Milan"],ans:1},
+      {q:"Who won the Golden Boot at the 2022 World Cup?",opts:["Lionel Messi","Kylian Mbappé","Olivier Giroud","Julián Álvarez"],ans:1},
+      {q:"How many teams will play in the 2026 World Cup?",opts:["32","40","48","64"],ans:2},
+      {q:"Which country won the first Women's World Cup in 1991?",opts:["USA","Norway","Germany","China"],ans:0},
+      {q:"Which country has appeared in the most World Cup finals?",opts:["Brazil","Germany","Italy","Argentina"],ans:1},
+    ],
+    "Science":[
+      {q:"What is the chemical symbol for oxygen?",opts:["O","Ox","Og","Oy"],ans:0},
+      {q:"What is the largest organ in the human body?",opts:["Liver","Brain","Skin","Lungs"],ans:2},
+      {q:"Which blood cells help fight infection?",opts:["Red blood cells","White blood cells","Platelets","Plasma"],ans:1},
+      {q:"What is the process plants use to make food from sunlight?",opts:["Respiration","Photosynthesis","Digestion","Evaporation"],ans:1},
+      {q:"What gas makes up most of Earth's atmosphere?",opts:["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],ans:1},
+      {q:"What is the boiling point of water in Celsius?",opts:["50°C","90°C","100°C","120°C"],ans:2},
+      {q:"Which scientist developed the theory of relativity?",opts:["Newton","Albert Einstein","Galileo","Darwin"],ans:1},
+      {q:"What is the smallest unit of matter?",opts:["A cell","An atom","A molecule","A grain"],ans:1},
+      {q:"What do we call animals that eat both plants and meat?",opts:["Herbivores","Carnivores","Omnivores","Insectivores"],ans:2},
+      {q:"What is the freezing point of water in Celsius?",opts:["0°C","10°C","-10°C","32°C"],ans:0},
+    ],
+    "General Knowledge":[
+      {q:"What is the largest country in the world by area?",opts:["China","USA","Russia","Canada"],ans:2},
+      {q:"What is the smallest country in the world?",opts:["Monaco","Vatican City","Malta","San Marino"],ans:1},
+      {q:"Which planet is the farthest from the Sun?",opts:["Saturn","Uranus","Neptune","Pluto"],ans:2},
+      {q:"Who wrote the plays 'Romeo and Juliet' and 'Hamlet'?",opts:["Charles Dickens","William Shakespeare","Mark Twain","Roald Dahl"],ans:1},
+      {q:"What is the tallest building in the world?",opts:["Eiffel Tower","Burj Khalifa","Shanghai Tower","Empire State"],ans:1},
+      {q:"How many players are on a cricket team?",opts:["9","10","11","12"],ans:2},
+      {q:"What is the fastest bird in the world?",opts:["Eagle","Peregrine falcon","Swift","Ostrich"],ans:1},
+      {q:"How many bones does a shark have?",opts:["0","50","106","206"],ans:0},
+      {q:"How many colours are on a standard Rubik's Cube?",opts:["4","5","6","8"],ans:2},
+      {q:"What is the national flower of Japan?",opts:["Rose","Cherry blossom","Tulip","Lotus"],ans:1},
+    ],
+    "Flags":[
+      {q:"Which country has the world's only non-rectangular national flag?",opts:["Nepal","Switzerland","Bhutan","Qatar"],ans:0},
+      {q:"Which Himalayan country's flag features a dragon?",opts:["Nepal","Bhutan","Tibet","Sikkim"],ans:1},
+      {q:"Which country's flag has the temple Angkor Wat on it?",opts:["Thailand","Cambodia","Laos","Vietnam"],ans:1},
+      {q:"Which country's flag famously includes an AK-47 rifle?",opts:["Angola","Mozambique","Zimbabwe","Kenya"],ans:1},
+      {q:"Which South American flag has a golden 'Sun of May' face?",opts:["Brazil","Argentina","Chile","Peru"],ans:1},
+      {q:"Which country's flag has a Union Jack and four red stars?",opts:["Australia","New Zealand","Fiji","Samoa"],ans:1},
+      {q:"Which Nordic country's flag is white with a blue cross?",opts:["Sweden","Finland","Norway","Iceland"],ans:1},
+      {q:"Which country's flag is green with Arabic writing and a sword?",opts:["Pakistan","Saudi Arabia","Iran","Iraq"],ans:1},
+      {q:"Which country's flag has a large blue globe with stars across it?",opts:["Argentina","Brazil","Uruguay","Portugal"],ans:1},
+      {q:"The maple leaf between two red bars is the flag of which country?",opts:["USA","Canada","Lebanon","Peru"],ans:1},
+    ],
+    "Universe":[
+      {q:"Which dwarf planet was reclassified from a planet in 2006?",opts:["Ceres","Pluto","Eris","Makemake"],ans:1},
+      {q:"What is the closest large galaxy to the Milky Way?",opts:["Andromeda","Whirlpool","Sombrero","Triangulum"],ans:0},
+      {q:"What do we call the boundary around a black hole?",opts:["Event horizon","Sunspot","Corona","Orbit"],ans:0},
+      {q:"Which planet has the Great Red Spot?",opts:["Mars","Jupiter","Saturn","Venus"],ans:1},
+      {q:"What do we call a star that suddenly explodes?",opts:["A comet","A supernova","A meteor","A quasar"],ans:1},
+      {q:"What was the name of the first artificial satellite in space?",opts:["Apollo","Sputnik","Voyager","Hubble"],ans:1},
+      {q:"About how old is the universe?",opts:["1 billion years","4.5 billion years","13.8 billion years","100 billion years"],ans:2},
+      {q:"Which is the smallest planet in the solar system?",opts:["Mars","Mercury","Venus","Pluto"],ans:1},
+      {q:"What do we call a huge cloud of gas and dust where stars are born?",opts:["A nebula","A galaxy","A comet","A crater"],ans:0},
+      {q:"How long does light from the Sun take to reach Earth?",opts:["8 minutes","1 hour","1 second","1 day"],ans:0},
+    ],
+  },
+};
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+let keepScore=true,numTeams=0,teamNames=[],teamScores=[],currentTeamIndex=0;
+let selectedCats=[],currentLevel='basic',boardCats=[],currentQuestions=[];
+let usedCells=Array.from({length:5},()=>Array(5).fill(false));
+let answered=false,active=null,lastWasCorrect=false,timerInterval=null,timeLeft=0;
+
+const ON_BG="#7F77DD",ON_FG="#ffffff",OFF_BG="#ECEAF5",OFF_FG="#2A2440";
+function styleToggle(el,on){el.style.background=on?ON_BG:OFF_BG;el.style.color=on?ON_FG:OFF_FG;}
+
+function setScoring(on){keepScore=on;styleToggle(document.getElementById('score-yes'),on);styleToggle(document.getElementById('score-no'),!on);}
+
+function chooseTeamCount(n){
+  numTeams=n;
+  styleToggle(document.getElementById('count-btn-2'),n===2);
+  styleToggle(document.getElementById('count-btn-3'),n===3);
+  const wrap=document.getElementById('team-name-inputs');wrap.innerHTML='';
+  const defs=["Red Team","Blue Team","Green Team"];
+  for(let i=0;i<n;i++){
+    const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;margin-top:8px;';
+    row.innerHTML='<div style="font-size:22px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:'+teamColors[i]+';">'+teamEmojis[i]+'</div><input class="jp-input" type="text" id="team-input-'+i+'" placeholder="'+defs[i]+'" value="'+defs[i]+'">';
+    wrap.appendChild(row);
+  }
+  validateStart();
+}
+
+function buildCatGrid(){
+  const grid=document.getElementById('cat-grid');grid.innerHTML='';
+  allCats.forEach((c,idx)=>{
+    const chip=document.createElement('button');chip.id='cat-chip-'+idx;
+    chip.style.cssText='display:flex;align-items:center;gap:8px;border:none;border-radius:12px;padding:12px;font-weight:600;font-size:15px;cursor:pointer;background:#ECEAF5;color:#2A2440;';
+    chip.innerHTML='<span style="font-size:19px;">'+c.emoji+'</span><span style="flex:1;text-align:left;">'+c.name+'</span><span id="chk-'+idx+'" style="font-size:15px;opacity:0;">✓</span>';
+    chip.onclick=function(){toggleCat(idx);};grid.appendChild(chip);
+  });
+}
+
+function toggleCat(idx){
+  const name=allCats[idx].name,chip=document.getElementById('cat-chip-'+idx),chk=document.getElementById('chk-'+idx),pos=selectedCats.indexOf(name);
+  if(pos>=0){selectedCats.splice(pos,1);chip.style.background='#ECEAF5';chip.style.color='#2A2440';chk.style.opacity='0';}
+  else{if(selectedCats.length>=5)return;selectedCats.push(name);chip.style.background=allCats[idx].color;chip.style.color='#ffffff';chk.style.opacity='1';}
+  document.getElementById('pick-counter').textContent=selectedCats.length+' / 5 chosen';
+  validateStart();
+}
+
+function validateStart(){const btn=document.getElementById('start-game-btn'),ok=numTeams>0&&selectedCats.length===5;btn.disabled=!ok;btn.style.opacity=ok?'1':'.4';}
+
+function buildLevelBar(){
+  const bar=document.getElementById('level-bar');bar.innerHTML='';
+  levelDefs.forEach(function(d){
+    const key=d[0],label=d[1],col=d[2];
+    const b=document.createElement('button');b.id='lvl-'+key;
+    b.style.cssText='border:none;border-radius:20px;padding:8px 16px;font-weight:600;font-size:14px;cursor:pointer;color:#ffffff;background:'+col+';';
+    b.textContent=label;b.onclick=function(){setLevel(key);};bar.appendChild(b);
+  });
+  styleLevelActive();
+}
+function styleLevelActive(){
+  levelDefs.forEach(function(d){
+    const key=d[0];const b=document.getElementById('lvl-'+key);if(!b)return;
+    if(key===currentLevel){b.style.opacity='1';b.style.outline='3px solid #D4A64A';b.style.outlineOffset='2px';}
+    else{b.style.opacity='.5';b.style.outline='none';}
+  });
+}
+
+function buildQuestionSet(){
+  const tiers=rowTier[currentLevel];
+  return boardCats.map(function(cat){
+    const queues={},result=[];
+    for(let r=0;r<5;r++){
+      const t=tiers[r];
+      if(!queues[t])queues[t]=shuffle(POOL[t][cat.name].slice());
+      const q=queues[t].pop();
+      result.push(Object.assign({},q,{pts:(r+1)*100}));
+    }
+    return result;
+  });
+}
+
+function startGame(){
+  teamNames=[];
+  for(let i=0;i<numTeams;i++){const v=document.getElementById('team-input-'+i).value.trim();teamNames.push(v||("Team "+(i+1)));}
+  teamScores=Array(numTeams).fill(0);currentTeamIndex=0;
+  boardCats=selectedCats.map(function(n){return allCats.find(function(c){return c.name===n;});});
+  currentQuestions=buildQuestionSet();
+  usedCells=Array.from({length:5},function(){return Array(5).fill(false);});
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('game-screen').style.display='block';
+  document.getElementById('team-scoreboard').style.display=keepScore?'flex':'none';
+  document.getElementById('level-badge').textContent=levelInfo[currentLevel];
+  buildLevelBar();renderScoreboard();buildBoard();updateProgress();
+}
+
+function newGame(){
+  clearTimer();
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('setup-screen').style.display='block';
+  selectedCats=[];numTeams=0;
+  styleToggle(document.getElementById('count-btn-2'),false);
+  styleToggle(document.getElementById('count-btn-3'),false);
+  document.getElementById('team-name-inputs').innerHTML='';
+  buildCatGrid();
+  document.getElementById('pick-counter').textContent='0 / 5 chosen';
+  currentLevel='basic';setScoring(true);validateStart();
+}
+
+function restartGame(){
+  clearTimer();currentQuestions=buildQuestionSet();
+  usedCells=Array.from({length:5},function(){return Array(5).fill(false);});
+  teamScores=Array(numTeams).fill(0);currentTeamIndex=0;
+  renderScoreboard();buildBoard();updateProgress();
+}
+
+function renderScoreboard(){
+  const banner=document.getElementById('turn-banner');
+  banner.style.background=teamColors[currentTeamIndex];banner.style.color='#ffffff';
+  banner.textContent=teamEmojis[currentTeamIndex]+' '+teamNames[currentTeamIndex]+"'s turn!";
+  if(!keepScore)return;
+  const sb=document.getElementById('team-scoreboard');sb.innerHTML='';
+  for(let i=0;i<numTeams;i++){
+    const card=document.createElement('div');
+    card.style.cssText='flex:1;border-radius:12px;padding:11px 6px;text-align:center;color:#ffffff;background:'+teamColors[i]+';';
+    if(i===currentTeamIndex){card.style.outline='3px solid #D4A64A';card.style.outlineOffset='2px';}else{card.style.opacity='.72';}
+    card.innerHTML='<div style="font-size:22px;">'+teamEmojis[i]+'</div><div style="font-size:13px;font-weight:600;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+teamNames[i]+'</div><div style="font-size:24px;font-weight:700;color:#ffffff;">'+teamScores[i]+'</div>';
+    sb.appendChild(card);
+  }
+}
+
+function setLevel(level){
+  currentLevel=level;styleLevelActive();
+  document.getElementById('level-badge').textContent=levelInfo[level];
+  currentQuestions=buildQuestionSet();
+  usedCells=Array.from({length:5},function(){return Array(5).fill(false);});
+  currentTeamIndex=0;renderScoreboard();buildBoard();updateProgress();clearTimer();
+}
+
+function updateProgress(){
+  const done=usedCells.flat().filter(Boolean).length;
+  document.getElementById('progress').textContent=done+' / 25 answered';
+  if(done===25)setTimeout(showEnd,700);
+}
+
+function clearTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;}}
+function startTimer(total,color){
+  clearTimer();timeLeft=total;renderTimer(timeLeft,total,color);
+  timerInterval=setInterval(function(){timeLeft--;renderTimer(timeLeft,total,color);if(timeLeft<=0){clearTimer();handleTimeout();}},1000);
+}
+function renderTimer(left,total,color){
+  const bar=document.getElementById('timer-bar'),lbl=document.getElementById('timer-label');
+  if(!bar||!lbl)return;
+  bar.style.width=Math.max(0,(left/total)*100)+'%';
+  const urgent=left<=10;
+  bar.style.background=urgent?'#E24B4A':(left<=total*0.5?'#EF9F27':color);
+  lbl.textContent=left+'s';lbl.style.color=urgent?'#A32D2D':'#6B6680';
+  lbl.style.animation=urgent?'pulse 0.5s infinite alternate':'none';
+}
+function handleTimeout(){
+  if(answered)return;answered=true;lastWasCorrect=false;
+  const col=active.col,row=active.row,q=currentQuestions[col][row];
+  const btns=document.querySelectorAll('.jp-ab');btns.forEach(function(b){b.disabled=true;});
+  btns[q.ans].style.background='#3B6D11';btns[q.ans].style.outline='3px solid #97C459';
+  const fb=document.getElementById('clue-fb');
+  fb.textContent="⏰ Time's up! The answer was: "+q.opts[q.ans];fb.style.color='#993C1D';
+  usedCells[col][row]=true;
+  document.getElementById('clue-next').style.display='inline-block';
+  updateProgress();
+}
+
+function buildBoard(){
+  const container=document.getElementById('main-container');container.innerHTML='';
+  const ramps=boardCats.map(function(c){return shadeRamp(c.color);});
+  const hd=document.createElement('div');hd.className='jp-heads';
+  boardCats.forEach(function(c){
+    const h=document.createElement('div');h.className='jp-head';h.style.background=c.color;
+    h.innerHTML='<span style="font-size:22px;">'+c.emoji+'</span><span style="color:#ffffff;font-weight:700;font-size:14px;line-height:1.1;">'+c.name+'</span>';
+    hd.appendChild(h);
+  });
+  container.appendChild(hd);
+  const bd=document.createElement('div');bd.className='jp-board';
+  for(let row=0;row<5;row++){
+    for(let col=0;col<5;col++){
+      const btn=document.createElement('button');btn.className='jp-cell';
+      if(usedCells[col][row]){btn.disabled=true;btn.style.cssText='min-height:56px;border:none;border-radius:10px;background:#E7E4F2;color:#B7B1CC;font-size:22px;font-weight:700;';btn.textContent='★';}
+      else{btn.style.cssText='min-height:56px;border:none;border-radius:10px;cursor:pointer;background:'+ramps[col][row]+';color:#ffffff;font-size:21px;font-weight:700;text-shadow:1px 1px 2px rgba(0,0,0,.4);';btn.textContent=keepScore?('$'+(row+1)*100):['①','②','③','④','⑤'][row];(function(c,r){btn.onclick=function(){openQ(c,r);};})(col,row);}
+      bd.appendChild(btn);
+    }
+  }
+  container.appendChild(bd);
+}
+
+function openQ(col,row){
+  if(usedCells[col][row])return;
+  active={col:col,row:row};answered=false;
+  const q=currentQuestions[col][row],cat=boardCats[col],total=levelTimes[currentLevel];
+  const ov=document.createElement('div');ov.className='jp-overlay';ov.id='overlay';
+  const ptsLabel=keepScore?(' · $'+q.pts):'';
+  const ansHtml=q.opts.map(function(o,i){return '<button class="jp-ab" data-i="'+i+'" style="background:'+ansColors[i]+';color:#ffffff;font-weight:600;font-size:16px;">'+o+'</button>';}).join('');
+  ov.innerHTML='<div class="jp-modal" style="border-color:'+cat.color+';">'
+    +'<div style="font-weight:600;color:#ffffff;font-size:13px;background:'+teamColors[currentTeamIndex]+';padding:5px 14px;border-radius:20px;display:inline-block;margin-bottom:12px;">'+teamEmojis[currentTeamIndex]+' '+teamNames[currentTeamIndex]+' · '+cat.emoji+' '+cat.name+ptsLabel+'</div>'
+    +'<div style="margin-bottom:12px;"><div style="background:#EDEBF5;border-radius:20px;height:14px;overflow:hidden;"><div id="timer-bar" style="height:100%;border-radius:20px;width:100%;background:'+cat.color+';transition:width 1s linear,background 1s;"></div></div><div id="timer-label" style="text-align:right;font-weight:700;font-size:14px;margin-top:3px;color:#6B6680;">'+total+'s</div></div>'
+    +'<div style="font-weight:600;color:#241F36;font-size:21px;text-align:center;line-height:1.35;margin-bottom:18px;">'+q.q+'</div>'
+    +'<div class="jp-ans">'+ansHtml+'</div>'
+    +'<div id="clue-fb" style="font-weight:700;font-size:17px;min-height:22px;margin-bottom:6px;color:#241F36;"></div>'
+    +'<button id="clue-next" style="display:none;border:none;border-radius:10px;padding:11px 28px;background:'+cat.color+';color:#ffffff;font-weight:700;font-size:16px;cursor:pointer;">Continue ➜</button>'
+    +'<div style="margin-top:12px;font-size:11px;color:#B0AAC4;font-weight:600;letter-spacing:.5px;">🎤 Ayaan\'s Jeopardy</div>'
+    +'</div>';
+  document.getElementById('main-container').appendChild(ov);
+  ov.querySelectorAll('.jp-ab').forEach(function(btn){btn.onclick=function(){checkAns(+btn.dataset.i);};});
+  startTimer(total,cat.color);
+}
+
+function checkAns(i){
+  if(answered)return;answered=true;clearTimer();
+  const col=active.col,row=active.row,q=currentQuestions[col][row];
+  const btns=document.querySelectorAll('.jp-ab');btns.forEach(function(b){b.disabled=true;});
+  const fb=document.getElementById('clue-fb'),nextBtn=document.getElementById('clue-next');
+  if(i===q.ans){
+    btns[i].style.background='#3B6D11';btns[i].style.outline='3px solid #97C459';lastWasCorrect=true;
+    if(keepScore){teamScores[currentTeamIndex]+=q.pts;renderScoreboard();fb.textContent='✅ Correct! '+teamNames[currentTeamIndex]+' earns '+q.pts+' and goes again!';}
+    else{fb.textContent='✅ Correct! '+teamNames[currentTeamIndex]+' goes again!';}
+    fb.style.color='#0F6E56';nextBtn.textContent=teamNames[currentTeamIndex]+' picks again ➜';
+    confetti();
+  }else{
+    btns[i].style.background='#A32D2D';btns[i].style.outline='3px solid #F09595';
+    btns[q.ans].style.background='#3B6D11';btns[q.ans].style.outline='3px solid #97C459';lastWasCorrect=false;
+    fb.textContent="Not quite! The answer was: "+q.opts[q.ans];fb.style.color='#993C1D';nextBtn.textContent="Next team's turn ➜";
+  }
+  usedCells[col][row]=true;nextBtn.style.display='inline-block';nextBtn.onclick=closeQ;updateProgress();
+}
+
+function closeQ(){
+  clearTimer();const ov=document.getElementById('overlay');if(ov)ov.remove();
+  if(!lastWasCorrect){currentTeamIndex=(currentTeamIndex+1)%numTeams;}
+  renderScoreboard();buildBoard();
+}
+
+function teamListHtml(showScores){
+  let h='';
+  for(let i=0;i<numTeams;i++){
+    const scoreBit=showScores?'<span style="font-size:18px;font-weight:700;color:#ffffff;">'+teamScores[i]+' pts</span>':'<span style="font-size:18px;color:#ffffff;">🎉</span>';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:10px;margin-bottom:9px;background:'+teamColors[i]+';"><span style="font-size:17px;font-weight:700;color:#ffffff;">'+teamEmojis[i]+' '+teamNames[i]+'</span>'+scoreBit+'</div>';
+  }
+  return h;
+}
+
+function endEvent(){
+  clearTimer();const ov=document.getElementById('overlay');if(ov)ov.remove();
+  const container=document.getElementById('main-container');
+  container.innerHTML='<div style="text-align:center;padding:1.2rem 1rem;">'
+    +'<div style="font-size:52px;margin-bottom:2px;">🎉🏆🎉</div>'
+    +'<h2 style="font-size:27px;color:#D4537E;margin-bottom:6px;">Congratulations, everyone!</h2>'
+    +'<p style="color:#4A4560;font-size:18px;font-weight:600;margin-bottom:16px;">Great job, all teams! 👏🌟</p>'
+    +'<div style="max-width:380px;margin:0 auto 1rem;">'+teamListHtml(keepScore)+'</div>'
+    +'<div style="font-size:13px;color:#C79A2E;font-weight:600;margin-bottom:14px;">🎤 Thanks for playing Ayaan\'s Jeopardy!</div>'
+    +'<div class="jp-row"><button onclick="replayLevel()" style="border:none;border-radius:10px;padding:13px 22px;background:#7F77DD;color:#ffffff;font-weight:700;font-size:16px;cursor:pointer;">🔄 Play again (new questions)</button><button onclick="newGame()" style="border:none;border-radius:10px;padding:13px 22px;background:#ECEAF5;color:#2A2440;font-weight:700;font-size:16px;cursor:pointer;">🆕 New Setup</button></div></div>';
+  confetti();setTimeout(confetti,500);
+}
+
+function showEnd(){
+  const container=document.getElementById('main-container');let inner;
+  if(keepScore){
+    const ranked=teamNames.map(function(n,i){return{name:n,score:teamScores[i],color:teamColors[i],emoji:teamEmojis[i]};}).sort(function(a,b){return b.score-a.score;});
+    const top=ranked[0].score;
+    const rows=ranked.map(function(t){return '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:10px;margin-bottom:9px;background:'+t.color+';"><span style="font-size:17px;font-weight:700;color:#ffffff;">'+t.emoji+' '+t.name+(t.score===top?' 👑':'')+'</span><span style="font-size:20px;font-weight:700;color:#ffffff;">'+t.score+' pts</span></div>';}).join('');
+    inner='<h2 style="font-size:25px;color:#D4537E;margin-bottom:12px;">'+levelNames[currentLevel]+' round complete!</h2><div style="max-width:380px;margin:0 auto 1rem;">'+rows+'</div>';
+  }else{
+    inner='<h2 style="font-size:25px;color:#D4537E;margin-bottom:10px;">'+levelNames[currentLevel]+' round complete!</h2><p style="color:#6B6680;font-size:16px;margin-bottom:1rem;">Great playing, everyone! 🎉</p>';
+  }
+  container.innerHTML='<div style="text-align:center;padding:1.2rem 1rem;"><div style="font-size:46px;margin-bottom:6px;">🎉</div>'+inner
+    +'<div style="font-size:13px;color:#C79A2E;font-weight:600;margin-bottom:14px;">🎤 Thanks for playing Ayaan\'s Jeopardy!</div>'
+    +'<div class="jp-row"><button onclick="replayLevel()" style="border:none;border-radius:10px;padding:13px 22px;background:#7F77DD;color:#ffffff;font-weight:700;font-size:16px;cursor:pointer;">🔄 Play again (new questions)</button><button onclick="newGame()" style="border:none;border-radius:10px;padding:13px 22px;background:#ECEAF5;color:#2A2440;font-weight:700;font-size:16px;cursor:pointer;">🆕 New Setup</button></div></div>';
+  confetti();
+}
+
+function replayLevel(){
+  currentQuestions=buildQuestionSet();
+  usedCells=Array.from({length:5},function(){return Array(5).fill(false);});
+  currentTeamIndex=0;renderScoreboard();buildBoard();updateProgress();
+}
+
+function confetti(){const cols=['#E24B4A','#EF9F27','#1D9E75','#7F77DD','#D4537E','#D4A64A'];const stage=document.getElementById('stage');for(let i=0;i<44;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'%';d.style.background=cols[i%cols.length];d.style.animationDelay=Math.random()*0.3+'s';stage.appendChild(d);setTimeout(function(){d.remove();},1800);}}
+
+setScoring(true);buildCatGrid();
+</script>
+</body>
+</html>
